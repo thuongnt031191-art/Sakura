@@ -9,14 +9,23 @@
     <style>
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        /* Ngăn việc iOS tự động zoom khi bấm vào ô input */
         input[type="text"], input[type="number"] { font-size: 16px !important; }
+        
+        /* Xử lý chiều cao động cho điện thoại (tránh bị thanh địa chỉ che) */
+        .h-dvh-screen { height: 100vh; height: 100dvh; }
+        
+        /* Xử lý vùng an toàn (tai thỏ, thanh vuốt) của iPhone */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 20px); }
+        
+        /* Ẩn thanh cuộn trên mobile cho đẹp */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-800 font-sans h-screen flex flex-col overflow-hidden">
+<body class="bg-gray-100 text-gray-800 font-sans h-dvh-screen flex flex-col overflow-hidden">
 
     <!-- Header -->
-    <header class="bg-blue-600 text-white p-3 flex justify-between items-center shadow-md z-20 shrink-0">
+    <header class="bg-blue-600 text-white p-3 flex justify-between items-center shadow-md z-30 shrink-0">
         <h1 class="text-lg md:text-xl font-bold">SAKURA RESTAURANT</h1>
         <div class="space-x-2">
             <button onclick="showView('tables')" class="bg-blue-700 px-3 py-1 rounded text-sm md:text-base">Sơ đồ bàn</button>
@@ -25,7 +34,7 @@
     </header>
 
     <!-- Màn hình chính -->
-    <main class="flex-1 relative overflow-hidden md:overflow-hidden overflow-y-auto">
+    <main class="flex-1 relative overflow-hidden">
 
         <!-- VIEW 1: SƠ ĐỒ BÀN -->
         <div id="view-tables" class="absolute inset-0 p-4 overflow-y-auto flex flex-col gap-6">
@@ -43,14 +52,13 @@
             </div>
         </div>
 
-        <!-- VIEW 2: GỌI MÓN (Sửa lại layout Mobile) -->
-        <div id="view-order" class="absolute inset-0 hidden flex flex-col md:flex-row bg-gray-50 overflow-y-auto md:overflow-hidden">
+        <!-- VIEW 2: GỌI MÓN (Chia khung dọc trên mobile, ngang trên PC) -->
+        <div id="view-order" class="absolute inset-0 hidden flex flex-col md:flex-row bg-gray-50">
             
-            <!-- Cột Trái (Trên): MENU -->
-            <!-- Mobile: để chiều cao tự động giãn theo nội dung. Desktop: chia 2/3 màn hình -->
-            <div class="flex flex-col bg-white md:h-full md:w-2/3 md:border-r shrink-0">
+            <!-- KHUNG TRÊN (MENU) - Mobile chiếm 55%, PC chiếm 2/3 -->
+            <div class="flex flex-col bg-white h-[55%] md:h-full md:w-2/3 md:border-r shrink-0">
                 <!-- Thanh công cụ -->
-                <div class="bg-white p-2 border-b flex justify-between items-center shadow-sm shrink-0 sticky top-0 z-10">
+                <div class="bg-white p-2 border-b flex justify-between items-center shadow-sm shrink-0 z-20">
                     <button onclick="backToTables()" class="text-blue-600 font-semibold text-sm">&larr; Quay lại</button>
                     <h2 id="current-table-name" class="font-bold text-md md:text-lg text-blue-700">Bàn...</h2>
                     <div class="space-x-1 md:space-x-2">
@@ -60,40 +68,43 @@
                 </div>
 
                 <!-- Thanh Tìm Kiếm -->
-                <div class="p-2 bg-gray-50 border-b shrink-0 sticky top-[52px] z-10">
+                <div class="p-2 bg-gray-50 border-b shrink-0 z-20">
                     <input type="text" id="search-input" oninput="renderMenuList()" placeholder="🔍 Gõ mã món hoặc tên món..." class="w-full border border-gray-300 p-2 rounded-lg text-sm focus:outline-none focus:border-blue-500 shadow-inner">
                 </div>
 
                 <!-- Tabs Loại Món -->
-                <div id="category-tabs" class="flex overflow-x-auto p-2 border-b space-x-2 bg-white shrink-0 sticky top-[100px] z-10 shadow-sm">
+                <div id="category-tabs" class="flex overflow-x-auto p-2 border-b space-x-2 bg-white shrink-0 no-scrollbar z-20">
                     <!-- Tabs sẽ được JS tạo -->
                 </div>
 
-                <!-- Danh sách món -->
-                <!-- Mobile: không giới hạn chiều cao. Desktop: cuộn bên trong -->
-                <div id="menu-list" class="p-2 grid grid-cols-2 lg:grid-cols-3 gap-2 content-start md:flex-1 md:overflow-y-auto pb-24 md:pb-2">
+                <!-- Danh sách món (Cuộn bên trong) -->
+                <div id="menu-list" class="p-2 grid grid-cols-2 lg:grid-cols-3 gap-2 content-start flex-1 overflow-y-auto no-scrollbar">
                     <!-- Món sẽ được JS tạo -->
                 </div>
             </div>
 
-            <!-- Cột Phải (Dưới): GIỎ HÀNG -->
-            <div class="flex flex-col bg-gray-100 md:h-full md:w-1/3 md:shadow-inner border-t md:border-t-0">
+            <!-- KHUNG DƯỚI (GIỎ HÀNG) - Mobile chiếm 45%, PC chiếm 1/3 -->
+            <div class="flex flex-col bg-gray-100 h-[45%] md:h-full md:w-1/3 border-t md:border-t-0 md:shadow-inner relative">
                 <div class="p-2 border-b bg-white font-bold flex justify-between items-center shrink-0">
                     <span class="text-sm">Món chờ (chưa gửi bếp)</span>
                     <span id="cart-count" class="text-xs font-normal text-blue-600 bg-blue-100 px-2 py-1 rounded-full">0 món</span>
                 </div>
-                <div id="cart-list" class="p-2 space-y-2 md:flex-1 md:overflow-y-auto min-h-[150px]">
+                
+                <!-- Danh sách giỏ hàng (Cuộn bên trong) -->
+                <div id="cart-list" class="flex-1 overflow-y-auto p-2 space-y-2 no-scrollbar">
                     <!-- Món trong giỏ sẽ được JS tạo -->
                 </div>
-                <!-- Nút Thanh Toán: Trên mobile sẽ ghim ở dưới cùng -->
-                <div class="p-3 bg-white border-t shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] shrink-0 sticky bottom-0 z-20 md:static">
+
+                <!-- Thanh Thanh Toán (Ghim dưới cùng của khung giỏ hàng) -->
+                <!-- Thêm class pb-safe để không bị thanh vuốt iPhone đè lên -->
+                <div class="p-3 bg-white border-t shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] shrink-0 z-30 pb-safe">
                     <div class="flex justify-between font-bold text-lg mb-2 text-red-600">
                         <span>TỔNG:</span>
                         <span id="cart-total">0.00 €</span>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="sendToKitchen()" class="flex-1 bg-orange-500 text-white py-3 rounded font-bold shadow hover:bg-orange-600 transition text-sm md:text-base">Lên Món</button>
-                        <button onclick="openPaymentModal()" class="flex-1 bg-green-600 text-white py-3 rounded font-bold shadow hover:bg-green-700 transition text-sm md:text-base">Thanh Toán</button>
+                        <button onclick="sendToKitchen()" class="flex-1 bg-orange-500 text-white py-2 md:py-3 rounded font-bold shadow hover:bg-orange-600 transition text-sm md:text-base">Lên Món</button>
+                        <button onclick="openPaymentModal()" class="flex-1 bg-green-600 text-white py-2 md:py-3 rounded font-bold shadow hover:bg-green-700 transition text-sm md:text-base">Thanh Toán</button>
                     </div>
                 </div>
             </div>
@@ -159,7 +170,7 @@
         // ==========================================
         // 1. CẤU HÌNH SUPABASE
         // ==========================================
-        const SUPABASE_URL =  'https://lhesgtowgcjekgkjdipi.supabase.co/';
+        const SUPABASE_URL = 'https://lhesgtowgcjekgkjdipi.supabase.co/';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxoZXNndG93Z2NqZWtna2pkaXBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTYzNjQsImV4cCI6MjExMTc5MjM2NH0.hxzJhu9lvwqGn0gBveNyT0W3q-ijeSEwOKLCnr5wucw';
         
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -187,7 +198,6 @@
             const { data, error } = await supabaseClient.from('menu').select('*');
             if (error) return console.error('Lỗi lấy menu:', error);
             
-            // Sửa lỗi giá tiền (đề phòng Supabase trả về dạng chuỗi) và lọc category rỗng
             menuData = data.map(item => ({
                 ...item,
                 price: Number(item.price) || 0,
@@ -232,7 +242,6 @@
             const tabsContainer = document.getElementById('category-tabs');
             tabsContainer.innerHTML = '';
             
-            // Lọc bỏ các category bị undefined/null
             const uniqueCategories = [...new Set(menuData.map(item => item.category).filter(c => c))];
             const categories = ['Tất cả', ...uniqueCategories];
             
@@ -317,7 +326,6 @@
                     .from('order_items')
                     .select('*')
                     .eq('order_id', currentOrderId);
-                // Đảm bảo dữ liệu cũ trả về có giá tiền là Number
                 sentItems = (itemsData || []).map(i => ({...i, price: Number(i.price) || 0}));
                 renderSentItems();
                 updateCartUI(); 
@@ -333,11 +341,7 @@
             document.getElementById('view-tables').classList.add('hidden');
             document.getElementById('view-order').classList.add('hidden');
             if (viewName === 'tables') document.getElementById('view-tables').classList.remove('hidden');
-            if (viewName === 'order') {
-                document.getElementById('view-order').classList.remove('hidden');
-                // Cuộn lên đầu trang khi mở menu mới
-                document.getElementById('view-order').scrollTop = 0;
-            }
+            if (viewName === 'order') document.getElementById('view-order').classList.remove('hidden');
         }
 
         // ==========================================
