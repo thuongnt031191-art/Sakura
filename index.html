@@ -125,7 +125,7 @@
         // ==========================================
         const SUPABASE_URL = 'https://lhesgtowgcjekgkjdipi.supabase.co/';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxoZXNndG93Z2NqZWtna2pkaXBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTYzNjQsImV4cCI6MjExMTc5MjM2NH0.hxzJhu9lvwqGn0gBveNyT0W3q-ijeSEwOKLCnr5wucw';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         
         // Link máy in (Print bridge chạy trên Macbook)
         const PRINTER_API = 'http://localhost:3000/print';
@@ -158,7 +158,7 @@
 
         // Lấy Menu từ Supabase
         async function fetchMenu() {
-            const { data, error } = await supabase.from('menu').select('*');
+            const { data, error } = await supabaseClient.from('menu').select('*');
             if (error) {
                 console.error('Lỗi lấy menu:', error);
                 return;
