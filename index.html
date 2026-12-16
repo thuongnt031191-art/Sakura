@@ -9,15 +9,9 @@
     <style>
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        input[type="text"], input[type="number"] { font-size: 16px !important; }
-        
-        /* Xử lý chiều cao động cho điện thoại (tránh bị thanh địa chỉ che) */
+        input[type="text"], input[type="number"], input[type="date"] { font-size: 16px !important; }
         .h-dvh-screen { height: 100vh; height: 100dvh; }
-        
-        /* Xử lý vùng an toàn (tai thỏ, thanh vuốt) của iPhone */
         .pb-safe { padding-bottom: env(safe-area-inset-bottom, 20px); }
-        
-        /* Ẩn thanh cuộn trên mobile cho đẹp */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
@@ -28,7 +22,8 @@
     <header class="bg-blue-600 text-white p-3 flex justify-between items-center shadow-md z-30 shrink-0">
         <h1 class="text-lg md:text-xl font-bold">SAKURA RESTAURANT</h1>
         <div class="space-x-2">
-            <button onclick="showView('tables')" class="bg-blue-700 px-3 py-1 rounded text-sm md:text-base">Sơ đồ bàn</button>
+            <button onclick="showView('tables'); loadTablesStatus()" class="bg-blue-700 px-3 py-1 rounded text-sm md:text-base">Sơ đồ bàn</button>
+            <button onclick="openHistory()" class="bg-blue-700 px-3 py-1 rounded text-sm md:text-base">📜 Lịch sử</button>
             <button onclick="alert('Chức năng thống kê sẽ làm ở bước sau!')" class="bg-blue-700 px-3 py-1 rounded text-sm md:text-base">Thống kê</button>
         </div>
     </header>
@@ -40,24 +35,19 @@
         <div id="view-tables" class="absolute inset-0 p-4 overflow-y-auto flex flex-col gap-6">
             <div>
                 <h2 class="text-lg font-semibold mb-3">🍽️ Ăn tại chỗ (15 Bàn)</h2>
-                <div id="table-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3">
-                    <!-- Các nút bàn sẽ được JS tạo tự động -->
-                </div>
+                <div id="table-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
             </div>
             <div>
                 <h2 class="text-lg font-semibold mb-3">🥡 Mang về</h2>
-                <button onclick="openOrderScreen('MV-1', 'takeaway')" class="bg-green-500 text-white px-4 py-3 rounded-lg shadow font-bold w-full sm:w-auto">
+                <button onclick="openOrderScreen('Mang về', 'takeaway')" class="bg-green-500 text-white px-4 py-3 rounded-lg shadow font-bold w-full sm:w-auto">
                     + Tạo đơn Mang Về mới
                 </button>
             </div>
         </div>
 
-        <!-- VIEW 2: GỌI MÓN (Chia khung dọc trên mobile, ngang trên PC) -->
+        <!-- VIEW 2: GỌI MÓN -->
         <div id="view-order" class="absolute inset-0 hidden flex flex-col md:flex-row bg-gray-50">
-            
-            <!-- KHUNG TRÊN (MENU) - Mobile chiếm 55%, PC chiếm 2/3 -->
             <div class="flex flex-col bg-white h-[55%] md:h-full md:w-2/3 md:border-r shrink-0">
-                <!-- Thanh công cụ -->
                 <div class="bg-white p-2 border-b flex justify-between items-center shadow-sm shrink-0 z-20">
                     <button onclick="backToTables()" class="text-blue-600 font-semibold text-sm">&larr; Quay lại</button>
                     <h2 id="current-table-name" class="font-bold text-md md:text-lg text-blue-700">Bàn...</h2>
@@ -66,37 +56,19 @@
                         <button onclick="openCustomItemModal()" class="bg-purple-600 text-white px-2 py-1 rounded text-xs md:text-sm shadow">+ Món YC</button>
                     </div>
                 </div>
-
-                <!-- Thanh Tìm Kiếm -->
                 <div class="p-2 bg-gray-50 border-b shrink-0 z-20">
                     <input type="text" id="search-input" oninput="renderMenuList()" placeholder="🔍 Gõ mã món hoặc tên món..." class="w-full border border-gray-300 p-2 rounded-lg text-sm focus:outline-none focus:border-blue-500 shadow-inner">
                 </div>
-
-                <!-- Tabs Loại Món -->
-                <div id="category-tabs" class="flex overflow-x-auto p-2 border-b space-x-2 bg-white shrink-0 no-scrollbar z-20">
-                    <!-- Tabs sẽ được JS tạo -->
-                </div>
-
-                <!-- Danh sách món (Cuộn bên trong) -->
-                <div id="menu-list" class="p-2 grid grid-cols-2 lg:grid-cols-3 gap-2 content-start flex-1 overflow-y-auto no-scrollbar">
-                    <!-- Món sẽ được JS tạo -->
-                </div>
+                <div id="category-tabs" class="flex overflow-x-auto p-2 border-b space-x-2 bg-white shrink-0 no-scrollbar z-20"></div>
+                <div id="menu-list" class="p-2 grid grid-cols-2 lg:grid-cols-3 gap-2 content-start flex-1 overflow-y-auto no-scrollbar"></div>
             </div>
 
-            <!-- KHUNG DƯỚI (GIỎ HÀNG) - Mobile chiếm 45%, PC chiếm 1/3 -->
             <div class="flex flex-col bg-gray-100 h-[45%] md:h-full md:w-1/3 border-t md:border-t-0 md:shadow-inner relative">
                 <div class="p-2 border-b bg-white font-bold flex justify-between items-center shrink-0">
                     <span class="text-sm">Món chờ (chưa gửi bếp)</span>
                     <span id="cart-count" class="text-xs font-normal text-blue-600 bg-blue-100 px-2 py-1 rounded-full">0 món</span>
                 </div>
-                
-                <!-- Danh sách giỏ hàng (Cuộn bên trong) -->
-                <div id="cart-list" class="flex-1 overflow-y-auto p-2 space-y-2 no-scrollbar">
-                    <!-- Món trong giỏ sẽ được JS tạo -->
-                </div>
-
-                <!-- Thanh Thanh Toán (Ghim dưới cùng của khung giỏ hàng) -->
-                <!-- Thêm class pb-safe để không bị thanh vuốt iPhone đè lên -->
+                <div id="cart-list" class="flex-1 overflow-y-auto p-2 space-y-2 no-scrollbar"></div>
                 <div class="p-3 bg-white border-t shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] shrink-0 z-30 pb-safe">
                     <div class="flex justify-between font-bold text-lg mb-2 text-red-600">
                         <span>TỔNG:</span>
@@ -110,9 +82,21 @@
             </div>
         </div>
 
+        <!-- VIEW 3: LỊCH SỬ THANH TOÁN -->
+        <div id="view-history" class="absolute inset-0 p-4 overflow-y-auto hidden">
+            <div class="flex justify-between items-center mb-3 gap-2">
+                <h2 class="text-lg font-bold">📜 Lịch sử thanh toán</h2>
+                <div class="flex items-center gap-2">
+                    <input type="date" id="history-date" onchange="loadHistory()" class="border rounded p-1 text-sm">
+                    <button onclick="document.getElementById('history-date').value=''; loadHistory();" class="bg-gray-200 px-2 py-1 rounded text-xs">Tất cả</button>
+                </div>
+            </div>
+            <div id="history-list" class="space-y-2"></div>
+        </div>
+
     </main>
 
-    <!-- MODAL 1: GHI CHÚ KHI CHỌN MÓN -->
+    <!-- MODAL: GHI CHÚ KHI THÊM MÓN -->
     <div id="modal-note" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
         <div class="bg-white p-5 rounded-lg w-full max-w-sm shadow-xl">
             <h3 class="font-bold text-lg mb-1 text-blue-800" id="note-item-name">Tên món</h3>
@@ -125,7 +109,7 @@
         </div>
     </div>
 
-    <!-- MODAL 2: MÓN THEO YÊU CẦU -->
+    <!-- MODAL: MÓN YÊU CẦU -->
     <div id="modal-custom-item" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
         <div class="bg-white p-5 rounded-lg w-full max-w-sm shadow-xl">
             <h3 class="font-bold text-lg mb-3">Món theo yêu cầu</h3>
@@ -139,72 +123,145 @@
         </div>
     </div>
 
-    <!-- MODAL 3: XEM & SỬA MÓN ĐÃ GỌI -->
+    <!-- MODAL: MÓN ĐÃ GỬI BẾP -->
     <div id="modal-sent-items" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
         <div class="bg-white p-5 rounded-lg w-full max-w-md shadow-xl max-h-[80vh] flex flex-col">
             <h3 class="font-bold text-lg mb-3 text-indigo-700">Món đã Lên Bếp</h3>
-            <div id="sent-items-list" class="flex-1 overflow-y-auto space-y-2 mb-4 pr-1">
-                <!-- Danh sách món đã gửi -->
-            </div>
+            <div id="sent-items-list" class="flex-1 overflow-y-auto space-y-2 mb-4 pr-1"></div>
             <div class="text-right shrink-0">
-                <button onclick="document.getElementById('modal-sent-items').classList.add('hidden')" class="px-6 py-2 bg-gray-800 text-white rounded font-bold">Đóng</button>
+                <button onclick="closeSentItemsModal()" class="px-6 py-2 bg-gray-800 text-white rounded font-bold">Đóng</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL 4: THANH TOÁN -->
+    <!-- MODAL: SỬA MÓN -->
+    <div id="modal-edit-item" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-[60] p-4">
+        <div class="bg-white p-5 rounded-lg w-full max-w-sm shadow-xl">
+            <h3 class="font-bold text-lg mb-3 text-yellow-700">✏️ Sửa món</h3>
+            <label class="text-xs text-gray-500">Tên món</label>
+            <input type="text" id="edit-item-name" class="w-full border p-2 mb-2 rounded">
+            <div class="grid grid-cols-2 gap-2 mb-2">
+                <div>
+                    <label class="text-xs text-gray-500">Giá (€)</label>
+                    <input type="number" id="edit-item-price" step="0.01" class="w-full border p-2 rounded">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-500">Số lượng</label>
+                    <input type="number" id="edit-item-quantity" min="1" step="1" class="w-full border p-2 rounded">
+                </div>
+            </div>
+            <label class="text-xs text-gray-500">Ghi chú</label>
+            <input type="text" id="edit-item-note" class="w-full border p-2 mb-2 rounded">
+            <div id="edit-item-paid-warning" class="hidden text-xs text-orange-600 bg-orange-50 p-2 rounded mb-3"></div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeEditItemModal()" class="px-4 py-2 bg-gray-200 rounded">Huỷ</button>
+                <button onclick="confirmEditItem()" class="px-4 py-2 bg-yellow-600 text-white rounded font-semibold">Lưu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: THANH TOÁN -->
     <div id="modal-payment" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
-        <div class="bg-white p-5 rounded-lg w-full max-w-sm shadow-xl text-center">
-            <h3 class="font-bold text-xl mb-2">Thanh Toán</h3>
-            <p class="mb-4 text-gray-600">Chọn phương thức thanh toán</p>
-            <div class="flex flex-col gap-2">
-                <button onclick="processPayment('cash')" class="bg-blue-600 text-white py-3 rounded font-bold text-lg hover:bg-blue-700">💵 Tiền Mặt</button>
-                <button onclick="processPayment('online')" class="bg-blue-600 text-white py-3 rounded font-bold text-lg hover:bg-blue-700">💳 Chuyển Khoản / Thẻ</button>
-                <button onclick="document.getElementById('modal-payment').classList.add('hidden')" class="mt-2 text-gray-500">Huỷ</button>
+        <div class="bg-white rounded-lg w-full max-w-md shadow-xl max-h-[90vh] flex flex-col">
+            <div class="p-4 border-b">
+                <h3 class="font-bold text-xl text-green-700">💵 Thanh Toán</h3>
+                <p class="text-sm text-gray-500" id="payment-table-label">Bàn ...</p>
+            </div>
+            <div class="flex border-b">
+                <button id="tab-all" onclick="switchPayTab('all')" class="flex-1 py-2 text-center">Toàn bộ</button>
+                <button id="tab-partial" onclick="switchPayTab('partial')" class="flex-1 py-2 text-center">Từng món</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4">
+                <div id="payment-all-view">
+                    <p class="text-center text-gray-600 mb-2" id="payment-all-count">0 món</p>
+                    <p class="text-center text-3xl font-bold text-red-600" id="payment-all-total">0.00 €</p>
+                </div>
+                <div id="payment-partial-view" class="hidden space-y-2">
+                    <div id="payment-partial-list" class="space-y-2"></div>
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50">
+                <p class="text-xs text-gray-500 mb-2">Phương thức thanh toán:</p>
+                <div class="flex gap-2 mb-3">
+                    <button id="btn-cash" onclick="setPaymentMethod('cash')" class="flex-1 py-2 rounded font-bold">💵 Tiền mặt</button>
+                    <button id="btn-transfer" onclick="setPaymentMethod('transfer')" class="flex-1 py-2 rounded font-bold">💳 Chuyển khoản</button>
+                </div>
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-sm font-semibold">Sẽ TT:</span>
+                    <span id="payment-amount" class="text-2xl font-bold text-red-600">0.00 €</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="closePaymentModal()" class="flex-1 py-2 bg-gray-200 rounded font-semibold">Huỷ</button>
+                    <button onclick="confirmPayment()" class="flex-1 py-2 bg-green-600 text-white rounded font-bold">Xác nhận TT</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- JAVASCRIPT LOGIC -->
+    <!-- MODAL: HÀNH ĐỘNG BÀN ĐỎ -->
+    <div id="modal-table-actions" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-5 rounded-lg w-full max-w-sm shadow-xl">
+            <h3 class="font-bold text-lg mb-4 text-blue-800" id="table-actions-title">Bàn ...</h3>
+            <div class="flex flex-col gap-2">
+                <button onclick="actionTableAdd()" class="bg-blue-600 text-white py-3 rounded font-bold hover:bg-blue-700">➕ Gọi thêm món</button>
+                <button onclick="actionTableEdit()" class="bg-yellow-600 text-white py-3 rounded font-bold hover:bg-yellow-700">✏️ Xem & sửa món đã gọi</button>
+                <button onclick="actionTablePay()" class="bg-green-600 text-white py-3 rounded font-bold hover:bg-green-700">💵 Thanh toán</button>
+                <button onclick="closeTableActions()" class="mt-2 text-gray-500">Huỷ</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ==========================================
         // 1. CẤU HÌNH SUPABASE
         // ==========================================
         const SUPABASE_URL = 'https://lhesgtowgcjekgkjdipi.supabase.co/';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxoZXNndG93Z2NqZWtna2pkaXBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTYzNjQsImV4cCI6MjExMTc5MjM2NH0.hxzJhu9lvwqGn0gBveNyT0W3q-ijeSEwOKLCnr5wucw';
-        
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-        // Biến toàn cục
+        // ==========================================
+        // 2. BIẾN TOÀN CỤC
+        // ==========================================
         let menuData = [];
         let currentTable = { name: '', type: '' };
-        let currentOrderId = null; 
-        let currentCart = []; 
-        let sentItems = [];   
-        let itemToNote = null; 
-        
+        let currentOrderId = null;
+        let currentCart = [];
+        let sentItems = [];
+        let itemToNote = null;
         let currentCategory = 'Tất cả';
         let currentSearchText = '';
 
+        // State cho payment
+        let paymentTab = 'all';
+        let paymentMethod = null;
+        let paymentSelection = {};
+        let paymentProcessing = false;
+
+        // State cho edit item
+        let editingItemId = null;
+
+        // State cho table actions
+        let pendingTableName = null;
+
         // ==========================================
-        // 2. KHỞI TẠO & MENU
+        // 3. KHỞI TẠO
         // ==========================================
         window.onload = async () => {
             await fetchMenu();
-            await loadTablesStatus(); 
+            await loadTablesStatus();
         };
 
         async function fetchMenu() {
             const { data, error } = await supabaseClient.from('menu').select('*');
             if (error) return console.error('Lỗi lấy menu:', error);
-            
             menuData = data.map(item => ({
                 ...item,
                 price: Number(item.price) || 0,
-                category: item.category ? item.category.trim() : 'Khác'
+                category: item.category ? item.category.trim() : 'Khác',
+                code: item.code || ''
             }));
-            
             renderCategoryTabs();
+            renderMenuList();
         }
 
         async function loadTablesStatus() {
@@ -212,7 +269,6 @@
                 .from('orders')
                 .select('table_name')
                 .eq('status', 'open');
-            
             const activeTableNames = activeOrders ? activeOrders.map(o => o.table_name) : [];
             renderTables(activeTableNames);
         }
@@ -223,17 +279,15 @@
             for (let i = 1; i <= 15; i++) {
                 const tableName = `Bàn ${i}`;
                 const isActive = activeTableNames.includes(tableName);
-                
                 const btn = document.createElement('button');
-                btn.className = isActive 
+                btn.className = isActive
                     ? 'bg-red-500 border-2 border-red-700 p-4 rounded-xl shadow-md text-center font-bold text-white transition relative'
                     : 'bg-white border-2 border-gray-300 p-4 rounded-xl shadow-sm text-center font-bold text-gray-700 hover:border-blue-500 transition relative';
-                
                 btn.innerHTML = `
                     ${tableName}
                     ${isActive ? '<span class="absolute top-1 right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-white"></span></span>' : ''}
                 `;
-                btn.onclick = () => openOrderScreen(tableName, 'dine_in');
+                btn.onclick = () => onTableClick(tableName, isActive);
                 grid.appendChild(btn);
             }
         }
@@ -241,10 +295,8 @@
         function renderCategoryTabs() {
             const tabsContainer = document.getElementById('category-tabs');
             tabsContainer.innerHTML = '';
-            
             const uniqueCategories = [...new Set(menuData.map(item => item.category).filter(c => c))];
             const categories = ['Tất cả', ...uniqueCategories];
-            
             categories.forEach(cat => {
                 const btn = document.createElement('button');
                 const isActive = currentCategory === cat;
@@ -254,7 +306,7 @@
                 btn.innerText = cat;
                 btn.onclick = () => {
                     currentCategory = cat;
-                    renderCategoryTabs(); 
+                    renderCategoryTabs();
                     renderMenuList();
                 };
                 tabsContainer.appendChild(btn);
@@ -265,23 +317,18 @@
             const list = document.getElementById('menu-list');
             const searchInput = document.getElementById('search-input');
             currentSearchText = searchInput.value.toLowerCase().trim();
-            
             list.innerHTML = '';
-            
             let filtered = currentCategory === 'Tất cả' ? menuData : menuData.filter(m => m.category === currentCategory);
-            
             if (currentSearchText) {
-                filtered = filtered.filter(m => 
-                    m.code.toLowerCase().includes(currentSearchText) || 
-                    m.name.toLowerCase().includes(currentSearchText)
+                filtered = filtered.filter(m =>
+                    (m.code || '').toLowerCase().includes(currentSearchText) ||
+                    (m.name || '').toLowerCase().includes(currentSearchText)
                 );
             }
-
             if (filtered.length === 0) {
                 list.innerHTML = '<div class="col-span-full text-center text-gray-400 py-5">Không tìm thấy món nào!</div>';
                 return;
             }
-            
             filtered.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'border p-2 rounded-lg shadow-sm cursor-pointer hover:bg-blue-50 transition flex flex-col justify-between min-h-[96px] bg-white';
@@ -298,17 +345,88 @@
         }
 
         // ==========================================
-        // 3. MỞ BÀN VÀ XỬ LÝ ĐƠN HÀNG
+        // 4. ĐIỀU HƯỚNG VIEW
         // ==========================================
+        function showView(viewName) {
+            document.getElementById('view-tables').classList.add('hidden');
+            document.getElementById('view-order').classList.add('hidden');
+            document.getElementById('view-history').classList.add('hidden');
+            if (viewName === 'tables') document.getElementById('view-tables').classList.remove('hidden');
+            if (viewName === 'order') document.getElementById('view-order').classList.remove('hidden');
+            if (viewName === 'history') document.getElementById('view-history').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 5. BÀN ĐỎ → POPUP HÀNH ĐỘNG
+        // ==========================================
+        function onTableClick(tableName, isActive) {
+            if (!isActive) {
+                return openOrderScreen(tableName, 'dine_in');
+            }
+            pendingTableName = tableName;
+            document.getElementById('table-actions-title').innerText = tableName;
+            document.getElementById('modal-table-actions').classList.remove('hidden');
+        }
+
+        function closeTableActions() {
+            document.getElementById('modal-table-actions').classList.add('hidden');
+            pendingTableName = null;
+        }
+
+        async function actionTableAdd() {
+            const name = pendingTableName;
+            closeTableActions();
+            await openOrderScreen(name, 'dine_in');
+        }
+
+        async function actionTableEdit() {
+            const name = pendingTableName;
+            closeTableActions();
+            await openOrderScreen(name, 'dine_in');
+            openSentItemsModal();
+        }
+
+        async function actionTablePay() {
+            const name = pendingTableName;
+            closeTableActions();
+            await openOrderScreen(name, 'dine_in');
+            openPaymentModal();
+        }
+
+        // ==========================================
+        // 6. MỞ BÀN & QUẢN LÝ SESSION
+        // ==========================================
+        function cartKey(tableName) {
+            return `sakura_cart_${tableName}`;
+        }
+
+        function saveCart() {
+            if (currentTable.name) {
+                try {
+                    localStorage.setItem(cartKey(currentTable.name), JSON.stringify(currentCart));
+                } catch (e) { console.warn('Lỗi lưu cart:', e); }
+            }
+        }
+
+        function loadCart(tableName) {
+            try {
+                const raw = localStorage.getItem(cartKey(tableName));
+                if (raw) return JSON.parse(raw);
+            } catch (e) { console.warn('Lỗi đọc cart:', e); }
+            return [];
+        }
+
+        function clearCart(tableName) {
+            try { localStorage.removeItem(cartKey(tableName)); } catch (e) {}
+        }
+
         async function openOrderScreen(tableName, type) {
             currentTable = { name: tableName, type: type };
-            currentCart = [];
+            currentCart = loadCart(tableName);
             sentItems = [];
             currentOrderId = null;
-            
             document.getElementById('search-input').value = '';
             currentSearchText = '';
-            
             document.getElementById('current-table-name').innerText = tableName;
             updateCartUI();
             showView('order');
@@ -318,40 +436,38 @@
                 .select('*')
                 .eq('table_name', tableName)
                 .eq('status', 'open')
-                .single();
+                .limit(1);
 
-            if (orderData) {
-                currentOrderId = orderData.id;
+            if (orderData && orderData.length > 0) {
+                currentOrderId = orderData[0].id;
                 const { data: itemsData } = await supabaseClient
                     .from('order_items')
                     .select('*')
                     .eq('order_id', currentOrderId);
-                sentItems = (itemsData || []).map(i => ({...i, price: Number(i.price) || 0}));
+                sentItems = (itemsData || []).map(i => ({
+                    ...i,
+                    price: Number(i.price) || 0,
+                    paid_quantity: i.paid_quantity || 0
+                }));
                 renderSentItems();
-                updateCartUI(); 
+                updateCartUI();
             }
         }
 
         function backToTables() {
+            saveCart();
             showView('tables');
-            loadTablesStatus(); 
-        }
-
-        function showView(viewName) {
-            document.getElementById('view-tables').classList.add('hidden');
-            document.getElementById('view-order').classList.add('hidden');
-            if (viewName === 'tables') document.getElementById('view-tables').classList.remove('hidden');
-            if (viewName === 'order') document.getElementById('view-order').classList.remove('hidden');
+            loadTablesStatus();
         }
 
         // ==========================================
-        // 4. XỬ LÝ THÊM MÓN VÀO GIỎ (CÓ GHI CHÚ)
+        // 7. THÊM MÓN VÀO GIỎ
         // ==========================================
         function handleItemClick(item) {
             itemToNote = item;
             document.getElementById('note-item-name').innerText = item.name;
             document.getElementById('note-item-price').innerText = `${item.price.toFixed(2)} €`;
-            document.getElementById('item-note-input').value = ''; 
+            document.getElementById('item-note-input').value = '';
             document.getElementById('modal-note').classList.remove('hidden');
         }
 
@@ -363,9 +479,7 @@
         function confirmAddToCart() {
             const note = document.getElementById('item-note-input').value.trim();
             const item = itemToNote;
-
             const existing = currentCart.find(i => i.item_code === item.code && i.note === note);
-            
             if (existing) {
                 existing.quantity += 1;
             } else {
@@ -377,16 +491,15 @@
                     note: note
                 });
             }
-            
             closeNoteModal();
             updateCartUI();
+            saveCart();
         }
 
         function updateCartUI() {
             const list = document.getElementById('cart-list');
             const totalEl = document.getElementById('cart-total');
             const countEl = document.getElementById('cart-count');
-            
             list.innerHTML = '';
             let total = 0;
             let count = 0;
@@ -407,29 +520,32 @@
                 list.appendChild(div);
             });
 
-            let sentTotal = sentItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-            totalEl.innerText = `${(total + sentTotal).toFixed(2)} €`;
+            // Tổng hiển thị = cart + số món chưa TT trong sentItems
+            let sentUnpaidTotal = sentItems.reduce((sum, item) => {
+                const remaining = item.quantity - (item.paid_quantity || 0);
+                return sum + (item.price * remaining);
+            }, 0);
+            totalEl.innerText = `${(total + sentUnpaidTotal).toFixed(2)} €`;
             countEl.innerText = `${count} món chờ`;
         }
 
         function removeFromCart(index) {
             currentCart.splice(index, 1);
             updateCartUI();
+            saveCart();
         }
 
         // ==========================================
-        // 5. MÓN THEO YÊU CẦU
+        // 8. MÓN YÊU CẦU
         // ==========================================
         function openCustomItemModal() { document.getElementById('modal-custom-item').classList.remove('hidden'); }
         function closeCustomItemModal() { document.getElementById('modal-custom-item').classList.add('hidden'); }
-        
+
         function addCustomItem() {
-            const name = document.getElementById('custom-name').value;
+            const name = document.getElementById('custom-name').value.trim();
             const price = parseFloat(document.getElementById('custom-price').value);
-            const note = document.getElementById('custom-note').value;
-
+            const note = document.getElementById('custom-note').value.trim();
             if (!name || isNaN(price)) return alert('Vui lòng nhập tên và giá tiền hợp lệ!');
-
             currentCart.push({
                 item_code: 'CUSTOM',
                 item_name: name,
@@ -437,20 +553,19 @@
                 quantity: 1,
                 note: note
             });
-            
             document.getElementById('custom-name').value = '';
             document.getElementById('custom-price').value = '';
             document.getElementById('custom-note').value = '';
             closeCustomItemModal();
             updateCartUI();
+            saveCart();
         }
 
         // ==========================================
-        // 6. LÊN MÓN (LƯU VÀO SUPABASE)
+        // 9. LÊN MÓN
         // ==========================================
         async function sendToKitchen() {
             if (currentCart.length === 0) return alert('Chưa có món nào trong giỏ để lên bếp!');
-            
             try {
                 if (!currentOrderId) {
                     const { data: newOrder, error: orderError } = await supabaseClient
@@ -458,34 +573,30 @@
                         .insert([{ table_name: currentTable.name, status: 'open' }])
                         .select()
                         .single();
-                    
                     if (orderError) throw orderError;
                     currentOrderId = newOrder.id;
                 }
-
                 const itemsToInsert = currentCart.map(item => ({
                     order_id: currentOrderId,
                     item_code: item.item_code,
                     item_name: item.item_name,
                     price: item.price,
                     quantity: item.quantity,
-                    note: item.note
+                    note: item.note,
+                    paid_quantity: 0
                 }));
-
                 const { data: insertedItems, error: itemError } = await supabaseClient
                     .from('order_items')
                     .insert(itemsToInsert)
                     .select();
-
                 if (itemError) throw itemError;
 
-                sentItems = [...sentItems, ...insertedItems];
-                currentCart = []; 
+                sentItems = [...sentItems, ...insertedItems.map(i => ({...i, price: Number(i.price) || 0, paid_quantity: 0}))];
+                currentCart = [];
+                clearCart(currentTable.name);
                 updateCartUI();
-                renderSentItems(); 
-                
+                renderSentItems();
                 alert('Đã gửi xuống bếp thành công!');
-
             } catch (error) {
                 console.error('Lỗi lưu đơn:', error);
                 alert('Có lỗi khi lưu đơn hàng: ' + error.message);
@@ -493,104 +604,459 @@
         }
 
         // ==========================================
-        // 7. XEM & SỬA MÓN ĐÃ GỬI BẾP
+        // 10. XEM & SỬA MÓN ĐÃ GỬI
         // ==========================================
         function openSentItemsModal() {
             renderSentItems();
             document.getElementById('modal-sent-items').classList.remove('hidden');
         }
 
+        function closeSentItemsModal() {
+            document.getElementById('modal-sent-items').classList.add('hidden');
+        }
+
         function renderSentItems() {
             const list = document.getElementById('sent-items-list');
             list.innerHTML = '';
-            if (sentItems.length === 0) {
-                list.innerHTML = '<p class="text-center text-gray-500 py-4 text-sm">Chưa có món nào được gửi xuống bếp.</p>';
+            const visibleItems = sentItems.filter(i => (i.paid_quantity || 0) < i.quantity);
+            if (visibleItems.length === 0) {
+                list.innerHTML = '<p class="text-center text-gray-500 py-4 text-sm">Chưa có món nào chưa thanh toán.</p>';
                 return;
             }
-
-            sentItems.forEach(item => {
+            visibleItems.forEach(item => {
+                const paid = item.paid_quantity || 0;
+                const remaining = item.quantity - paid;
                 const div = document.createElement('div');
-                div.className = 'bg-gray-50 border p-3 rounded flex justify-between items-center';
+                div.className = 'bg-gray-50 border p-3 rounded';
                 div.innerHTML = `
-                    <div class="flex-1">
-                        <div class="font-bold text-sm">${item.quantity}x ${item.item_name} <span class="text-xs text-blue-500 font-normal">(${item.item_code})</span></div>
-                        ${item.note ? `<div class="text-xs text-orange-600 italic mt-1">Ghi chú: ${item.note}</div>` : ''}
-                    </div>
-                    <div class="flex items-center space-x-1 shrink-0">
-                        <button onclick="editSentItem('${item.id}', '${item.note || ''}')" class="px-2 py-1 bg-yellow-500 text-white text-xs rounded">Sửa</button>
-                        <button onclick="deleteSentItem('${item.id}')" class="px-2 py-1 bg-red-500 text-white text-xs rounded">Xoá</button>
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="flex-1">
+                            <div class="font-bold text-sm">${item.quantity}× ${item.item_name}
+                                <span class="text-xs text-blue-500 font-normal">(${item.item_code})</span>
+                            </div>
+                            ${paid > 0 ? `<div class="text-xs text-green-600 mt-1 font-semibold">✅ Đã TT: ${paid}/${item.quantity} • Còn: ${remaining}</div>` : ''}
+                            ${item.note ? `<div class="text-xs text-orange-600 italic mt-1">📝 ${item.note}</div>` : ''}
+                            <div class="text-xs text-red-600 font-bold mt-1">${item.price.toFixed(2)} € / phần</div>
+                        </div>
+                        <div class="flex flex-col gap-1 shrink-0">
+                            <button onclick="openEditItemModal('${item.id}')" class="px-2 py-1 bg-yellow-500 text-white text-xs rounded">Sửa</button>
+                            <button onclick="deleteSentItem('${item.id}')" class="px-2 py-1 bg-red-500 text-white text-xs rounded">Xoá</button>
+                        </div>
                     </div>
                 `;
                 list.appendChild(div);
             });
         }
 
-        async function editSentItem(itemId, oldNote) {
-            const newNote = prompt('Nhập ghi chú mới (Nhập rỗng để xoá):', oldNote);
-            if (newNote === null) return; 
+        function openEditItemModal(itemId) {
+            const item = sentItems.find(i => i.id === itemId);
+            if (!item) return;
+            if ((item.paid_quantity || 0) >= item.quantity) {
+                return alert('Món này đã thanh toán hết, không thể sửa.');
+            }
+            editingItemId = itemId;
+            document.getElementById('edit-item-name').value = item.item_name;
+            document.getElementById('edit-item-price').value = item.price;
+            document.getElementById('edit-item-quantity').value = item.quantity;
+            document.getElementById('edit-item-note').value = item.note || '';
+
+            const qtyInput = document.getElementById('edit-item-quantity');
+            const paid = item.paid_quantity || 0;
+            if (paid > 0) {
+                qtyInput.min = paid;
+                document.getElementById('edit-item-paid-warning').innerText =
+                    `⚠️ Món này đã TT ${paid}/${item.quantity}. Số lượng mới phải ≥ ${paid}.`;
+                document.getElementById('edit-item-paid-warning').classList.remove('hidden');
+            } else {
+                qtyInput.min = 1;
+                document.getElementById('edit-item-paid-warning').classList.add('hidden');
+            }
+            document.getElementById('modal-edit-item').classList.remove('hidden');
+        }
+
+        function closeEditItemModal() {
+            document.getElementById('modal-edit-item').classList.add('hidden');
+            editingItemId = null;
+        }
+
+        async function confirmEditItem() {
+            const item = sentItems.find(i => i.id === editingItemId);
+            if (!item) return;
+
+            const name = document.getElementById('edit-item-name').value.trim();
+            const price = parseFloat(document.getElementById('edit-item-price').value);
+            const quantity = parseInt(document.getElementById('edit-item-quantity').value);
+            const note = document.getElementById('edit-item-note').value.trim();
+
+            if (!name) return alert('Tên món không được rỗng');
+            if (isNaN(price) || price < 0) return alert('Giá không hợp lệ');
+            if (isNaN(quantity) || quantity < 1) return alert('Số lượng không hợp lệ');
+
+            const paid = item.paid_quantity || 0;
+            if (quantity < paid) {
+                return alert(`Không thể giảm số lượng xuống dưới ${paid} (phần đã thanh toán).`);
+            }
 
             const { error } = await supabaseClient
                 .from('order_items')
-                .update({ note: newNote })
-                .eq('id', itemId);
+                .update({ item_name: name, price: price, quantity: quantity, note: note })
+                .eq('id', editingItemId);
 
-            if (error) return alert('Lỗi khi sửa: ' + error.message);
+            if (error) return alert('Lỗi: ' + error.message);
 
-            const item = sentItems.find(i => i.id === itemId);
-            if (item) item.note = newNote;
-            
+            item.item_name = name;
+            item.price = price;
+            item.quantity = quantity;
+            item.note = note;
+
+            closeEditItemModal();
+
+            // Kiểm tra nếu sau khi sửa mà tất cả đã TT → đóng bàn
+            const allPaid = sentItems.every(i => (i.paid_quantity || 0) >= i.quantity);
+            if (allPaid && sentItems.length > 0) {
+                await closeOrderAndBack();
+                return;
+            }
+
             renderSentItems();
             updateCartUI();
         }
 
         async function deleteSentItem(itemId) {
-            if (!confirm('Bạn có chắc chắn muốn xoá món này khỏi đơn hàng?')) return;
+            const item = sentItems.find(i => i.id === itemId);
+            if (!item) return;
+            if ((item.paid_quantity || 0) > 0) {
+                return alert('Món này đã thanh toán một phần, không thể xoá. Hãy thanh toán nốt hoặc sửa.');
+            }
+            if (!confirm(`Xoá "${item.item_name}" khỏi đơn?`)) return;
 
             const { error } = await supabaseClient.from('order_items').delete().eq('id', itemId);
-            if (error) return alert('Lỗi khi xoá: ' + error.message);
-
+            if (error) return alert('Lỗi: ' + error.message);
             sentItems = sentItems.filter(i => i.id !== itemId);
-            
+
             if (sentItems.length === 0) {
+                // Không còn món nào → đóng order luôn
                 await supabaseClient.from('orders').delete().eq('id', currentOrderId);
                 currentOrderId = null;
-                backToTables(); 
+                clearCart(currentTable.name);
+                closeSentItemsModal();
+                backToTables();
                 return;
             }
-
             renderSentItems();
             updateCartUI();
         }
 
         // ==========================================
-        // 8. THANH TOÁN
+        // 11. THANH TOÁN
         // ==========================================
         function openPaymentModal() {
             if (currentCart.length > 0) {
-                alert('Vui lòng bấm "LÊN MÓN" cho các món đang chờ trước khi thanh toán!');
-                return;
+                return alert('Vui lòng bấm "LÊN MÓN" cho các món đang chờ trước khi thanh toán!');
             }
-            if (sentItems.length === 0) return alert('Bàn này chưa gọi món nào!');
+            const unpaidItems = sentItems.filter(i => (i.paid_quantity || 0) < i.quantity);
+            if (unpaidItems.length === 0) {
+                return alert('Bàn này chưa có món nào chưa thanh toán!');
+            }
+
+            paymentTab = 'all';
+            paymentMethod = null;
+            paymentSelection = {};
+            unpaidItems.forEach(i => {
+                paymentSelection[i.id] = i.quantity - (i.paid_quantity || 0);
+            });
+            document.getElementById('payment-table-label').innerText = currentTable.name;
+            renderPaymentModal();
             document.getElementById('modal-payment').classList.remove('hidden');
         }
 
-        async function processPayment(method) {
+        function closePaymentModal() {
             document.getElementById('modal-payment').classList.add('hidden');
-            
+        }
+
+        function switchPayTab(tab) {
+            paymentTab = tab;
+            renderPaymentModal();
+        }
+
+        function setPaymentMethod(method) {
+            paymentMethod = method;
+            renderPaymentModal();
+        }
+
+        function renderPaymentModal() {
+            const unpaidItems = sentItems.filter(i => (i.paid_quantity || 0) < i.quantity);
+
+            document.getElementById('tab-all').className = paymentTab === 'all'
+                ? 'flex-1 py-2 text-center border-b-2 border-blue-600 text-blue-600 font-bold bg-white'
+                : 'flex-1 py-2 text-center text-gray-500 bg-gray-50';
+            document.getElementById('tab-partial').className = paymentTab === 'partial'
+                ? 'flex-1 py-2 text-center border-b-2 border-blue-600 text-blue-600 font-bold bg-white'
+                : 'flex-1 py-2 text-center text-gray-500 bg-gray-50';
+
+            document.getElementById('payment-all-view').classList.toggle('hidden', paymentTab !== 'all');
+            document.getElementById('payment-partial-view').classList.toggle('hidden', paymentTab !== 'partial');
+
+            const totalAll = unpaidItems.reduce((s, i) =>
+                s + i.price * (i.quantity - (i.paid_quantity || 0)), 0);
+            document.getElementById('payment-all-total').innerText = `${totalAll.toFixed(2)} €`;
+            document.getElementById('payment-all-count').innerText =
+                `${unpaidItems.length} món chưa TT • ${unpaidItems.reduce((s, i) => s + i.quantity - (i.paid_quantity || 0), 0)} phần`;
+
+            // Partial list
+            const list = document.getElementById('payment-partial-list');
+            list.innerHTML = '';
+            unpaidItems.forEach(item => {
+                const remaining = item.quantity - (item.paid_quantity || 0);
+                const selectedQty = paymentSelection[item.id] || 0;
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-2 bg-gray-50 p-2 rounded border';
+                div.innerHTML = `
+                    <input type="checkbox" ${selectedQty > 0 ? 'checked' : ''}
+                        onchange="togglePaymentItem('${item.id}', this.checked)"
+                        class="w-4 h-4 shrink-0">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-semibold truncate">${item.item_name}</div>
+                        <div class="text-xs text-gray-500">${item.price.toFixed(2)} € × còn ${remaining}</div>
+                    </div>
+                    <input type="number" min="0" max="${remaining}" value="${selectedQty}"
+                        onchange="updatePaymentQty('${item.id}', this.value)"
+                        class="w-16 border rounded p-1 text-center text-sm shrink-0">
+                `;
+                list.appendChild(div);
+            });
+
+            // Tổng tiền sẽ TT
+            let total = 0;
+            if (paymentTab === 'all') {
+                total = totalAll;
+            } else {
+                unpaidItems.forEach(i => {
+                    total += i.price * (paymentSelection[i.id] || 0);
+                });
+            }
+            document.getElementById('payment-amount').innerText = `${total.toFixed(2)} €`;
+
+            // Method buttons
+            document.getElementById('btn-cash').className = paymentMethod === 'cash'
+                ? 'flex-1 py-2 rounded font-bold bg-blue-600 text-white'
+                : 'flex-1 py-2 rounded font-bold bg-gray-200 text-gray-700';
+            document.getElementById('btn-transfer').className = paymentMethod === 'transfer'
+                ? 'flex-1 py-2 rounded font-bold bg-blue-600 text-white'
+                : 'flex-1 py-2 rounded font-bold bg-gray-200 text-gray-700';
+        }
+
+        function togglePaymentItem(itemId, checked) {
+            const item = sentItems.find(i => i.id === itemId);
+            if (!item) return;
+            const remaining = item.quantity - (item.paid_quantity || 0);
+            paymentSelection[itemId] = checked ? remaining : 0;
+            renderPaymentModal();
+        }
+
+        function updatePaymentQty(itemId, value) {
+            const item = sentItems.find(i => i.id === itemId);
+            if (!item) return;
+            const remaining = item.quantity - (item.paid_quantity || 0);
+            let q = parseInt(value) || 0;
+            if (q < 0) q = 0;
+            if (q > remaining) q = remaining;
+            paymentSelection[itemId] = q;
+            renderPaymentModal();
+        }
+
+        async function confirmPayment() {
+            if (paymentProcessing) return;
+            if (!paymentMethod) return alert('Vui lòng chọn phương thức thanh toán!');
+
+            const unpaidItems = sentItems.filter(i => (i.paid_quantity || 0) < i.quantity);
+            let itemsToPay = [];
+
+            if (paymentTab === 'all') {
+                itemsToPay = unpaidItems.map(i => ({
+                    id: i.id,
+                    quantity: i.quantity - (i.paid_quantity || 0)
+                }));
+            } else {
+                itemsToPay = unpaidItems
+                    .map(i => ({ id: i.id, quantity: paymentSelection[i.id] || 0 }))
+                    .filter(x => x.quantity > 0);
+            }
+
+            if (itemsToPay.length === 0) return alert('Chưa chọn món nào để thanh toán!');
+
+            paymentProcessing = true;
+            let totalAmount = 0;
+            const paymentItems = [];
+
+            try {
+                // 1. Cập nhật paid_quantity cho từng item
+                for (const it of itemsToPay) {
+                    const item = sentItems.find(x => x.id === it.id);
+                    if (!item) continue;
+                    const newPaid = (item.paid_quantity || 0) + it.quantity;
+                    const { error } = await supabaseClient
+                        .from('order_items')
+                        .update({ paid_quantity: newPaid })
+                        .eq('id', it.id);
+                    if (error) throw error;
+
+                    const subtotal = item.price * it.quantity;
+                    totalAmount += subtotal;
+                    paymentItems.push({
+                        id: item.id,
+                        name: item.item_name,
+                        code: item.item_code,
+                        quantity: it.quantity,
+                        price: item.price,
+                        subtotal: subtotal
+                    });
+                    item.paid_quantity = newPaid;
+                }
+
+                // 2. Ghi payment record
+                const { error: payErr } = await supabaseClient
+                    .from('payments')
+                    .insert([{
+                        order_id: currentOrderId,
+                        table_name: currentTable.name,
+                        amount: totalAmount,
+                        method: paymentMethod,
+                        items_json: paymentItems
+                    }]);
+                if (payErr) throw payErr;
+
+                // 3. Kiểm tra đã TT hết chưa
+                const allPaid = sentItems.every(i => (i.paid_quantity || 0) >= i.quantity);
+                closePaymentModal();
+
+                if (allPaid) {
+                    await closeOrderAndBack();
+                    alert(`✅ Đã TT ${totalAmount.toFixed(2)} € (${paymentMethod === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}). Bàn đã đóng!`);
+                } else {
+                    renderSentItems();
+                    updateCartUI();
+                    alert(`✅ Đã TT ${totalAmount.toFixed(2)} €. Còn món chưa thanh toán.`);
+                }
+            } catch (error) {
+                console.error('Lỗi TT:', error);
+                alert('Lỗi khi thanh toán: ' + error.message);
+                renderSentItems();
+                updateCartUI();
+            } finally {
+                paymentProcessing = false;
+            }
+        }
+
+        async function closeOrderAndBack() {
             const { error } = await supabaseClient
                 .from('orders')
-                .update({ status: 'paid', payment_method: method })
+                .update({ status: 'paid', closed_at: new Date().toISOString() })
                 .eq('id', currentOrderId);
+            if (error) console.error('Lỗi đóng bàn:', error);
 
-            if (error) return alert('Lỗi lưu thanh toán: ' + error.message);
-
-            alert(`Đã thanh toán thành công (${method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'})!`);
-            
+            clearCart(currentTable.name);
             currentOrderId = null;
             currentCart = [];
             sentItems = [];
-            backToTables(); 
+            closeSentItemsModal();
+            backToTables();
         }
+
+        // ==========================================
+        // 12. LỊCH SỬ THANH TOÁN
+        // ==========================================
+        function openHistory() {
+            showView('history');
+            const dateInput = document.getElementById('history-date');
+            if (!dateInput.value) {
+                const today = new Date().toISOString().split('T')[0];
+                dateInput.value = today;
+            }
+            loadHistory();
+        }
+
+        async function loadHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = '<p class="text-center text-gray-500 py-8">Đang tải...</p>';
+
+            const dateVal = document.getElementById('history-date').value;
+            let query = supabaseClient
+                .from('payments')
+                .select('*')
+                .order('paid_at', { ascending: false })
+                .limit(200);
+
+            if (dateVal) {
+                const start = new Date(dateVal + 'T00:00:00');
+                const end = new Date(dateVal + 'T23:59:59.999');
+                query = query.gte('paid_at', start.toISOString()).lte('paid_at', end.toISOString());
+            }
+
+            const { data, error } = await query;
+            if (error) {
+                list.innerHTML = `<p class="text-red-500 text-center py-8">Lỗi: ${error.message}</p>`;
+                return;
+            }
+            if (!data || data.length === 0) {
+                list.innerHTML = '<p class="text-center text-gray-500 py-8">Chưa có giao dịch nào.</p>';
+                return;
+            }
+
+            // Tổng kết ngày
+            const totalAll = data.reduce((s, p) => s + Number(p.amount || 0), 0);
+            const cashTotal = data.filter(p => p.method === 'cash').reduce((s, p) => s + Number(p.amount || 0), 0);
+            const transferTotal = data.filter(p => p.method === 'transfer').reduce((s, p) => s + Number(p.amount || 0), 0);
+
+            list.innerHTML = `
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
+                    <div class="text-xs text-gray-600 mb-1">Tổng kết ${data.length} giao dịch</div>
+                    <div class="flex justify-between text-sm">
+                        <span>💵 Tiền mặt:</span>
+                        <span class="font-bold">${cashTotal.toFixed(2)} €</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span>💳 Chuyển khoản:</span>
+                        <span class="font-bold">${transferTotal.toFixed(2)} €</span>
+                    </div>
+                    <div class="flex justify-between text-base font-bold text-red-600 border-t mt-1 pt-1">
+                        <span>TỔNG:</span>
+                        <span>${totalAll.toFixed(2)} €</span>
+                    </div>
+                </div>
+            `;
+
+            data.forEach(p => {
+                const d = new Date(p.paid_at);
+                const timeStr = d.toLocaleString('vi-VN');
+                const methodStr = p.method === 'cash' ? '💵 Tiền mặt' : '💳 Chuyển khoản';
+                const methodClass = p.method === 'cash'
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-blue-100 text-blue-700';
+                const items = Array.isArray(p.items_json) ? p.items_json : [];
+                const itemsHtml = items.map(it =>
+                    `<li>${it.quantity}× ${it.name} — ${(Number(it.price) * it.quantity).toFixed(2)} €</li>`
+                ).join('');
+
+                const div = document.createElement('div');
+                div.className = 'bg-white border rounded-lg p-3 shadow-sm';
+                div.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <div class="font-bold text-blue-800">${p.table_name || '—'}</div>
+                            <div class="text-xs text-gray-500">${timeStr}</div>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs font-bold ${methodClass}">${methodStr}</span>
+                    </div>
+                    <ul class="text-xs text-gray-700 list-disc list-inside mb-2 space-y-0.5">
+                        ${itemsHtml || '<li>—</li>'}
+                    </ul>
+                    <div class="text-right font-bold text-red-600 text-lg">${Number(p.amount).toFixed(2)} €</div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
     </script>
 </body>
 </html>
